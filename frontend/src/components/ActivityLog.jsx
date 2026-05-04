@@ -1,19 +1,12 @@
 import { Activity } from "lucide-react";
 
-const DOT_COLOR = {
-  "📋": "#f59e0b",
-  "✅": "#0d9488",
-  "🔬": "#3b82f6",
-  "🚨": "#ef4444",
-  "⏸": "#94a3b8",
-  "⏭": "#8b5cf6",
-  "🔄": "#64748b",
-};
-
 function dotColor(msg) {
-  for (const [emoji, color] of Object.entries(DOT_COLOR)) {
-    if (msg.startsWith(emoji)) return color;
-  }
+  if (msg.includes("Pendiente")) return "#f59e0b";
+  if (msg.includes("Administrado")) return "#0d9488";
+  if (msg.includes("Verificado")) return "#3b82f6";
+  if (msg.includes("adversa") || msg.includes("Suspendido")) return "#ef4444";
+  if (msg.includes("Omitido")) return "#8b5cf6";
+  if (msg.includes("Completado")) return "#6366f1";
   return "#94a3b8";
 }
 
@@ -47,11 +40,7 @@ export default function ActivityLog({ logs }) {
           </div>
         ) : (
           logs.map((log, i) => (
-            <div key={i} style={{
-              display: "flex", alignItems: "flex-start", gap: 10,
-              padding: "9px 18px",
-              borderBottom: i < logs.length - 1 ? "1px solid #f8fafc" : "none",
-            }}>
+            <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 18px", borderBottom: i < logs.length - 1 ? "1px solid #f8fafc" : "none" }}>
               <div style={{ width: 7, height: 7, borderRadius: "50%", background: dotColor(log.msg), flexShrink: 0, marginTop: 5 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ margin: 0, fontSize: 12, color: "#334155", lineHeight: 1.5 }}>{log.msg}</p>

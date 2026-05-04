@@ -1,21 +1,27 @@
 import { useState, useCallback } from "react";
 import { Pill, Zap, ChevronRight, Calendar, Stethoscope, FlaskConical, Heart, Shield } from "lucide-react";
 import { ICON_MAP, STATE_CLASS_MAP } from "../constants/StateMap";
+import { CompletedState } from "../states/concreteStates";
 
 const MED_META = {
   "Metformina 500mg": { category: "Antidiabético", Icon: FlaskConical, type: "Tableta" },
   "Atorvastatina 20mg": { category: "Hipolipemiante", Icon: Heart, type: "Cápsula" },
-  "Losartán 50mg": { category: "Antihipertensivo",Icon: Shield, type: "Tableta" },
+  "Losartán 50mg": { category: "Antihipertensivo", Icon: Shield, type: "Tableta" },
   "Omeprazol 20mg": { category: "Protector gástrico", Icon: Stethoscope, type: "Cápsula" },
 };
 
-export default function MedicationCard({ ctx, onUpdate }) {
+export default function MedicationCard({ ctx, onUpdate, onRemove }) {
   const [localCtx, setLocalCtx] = useState(ctx);
 
   const handleUpdate = useCallback(() => {
     setLocalCtx({ ...ctx });
     onUpdate();
   }, [ctx, onUpdate]);
+
+  ctx._onComplete = useCallback(() => {
+    ctx.log(`[${ctx.medication}] Tratamiento completado y removido del sistema.`);
+    onRemove(ctx.medication);
+  }, [ctx, onRemove]);
 
   ctx._onStateChange = handleUpdate;
 
@@ -25,6 +31,27 @@ export default function MedicationCard({ ctx, onUpdate }) {
   const meta = MED_META[ctx.medication] || { category: "Medicamento", Icon: Pill, type: "Tableta" };
   const MetaIcon = meta.Icon;
 
+  const handleTransition = (StateCls) => {
+    const instance = new StateCls();
+    if (instance instanceof CompletedState) {
+      ctx.log(`[${ctx.medication}] Transición manual — Completado.`);
+      onRemove(ctx.medication);
+      return;
+    }
+    ctx.transitionTo(StateCls);
+    handleUpdate();
+  };
+
+  const handleAdvance = () => {
+    const nextState = ctx._state.handle(ctx);
+    if (nextState instanceof CompletedState) {
+      onRemove(ctx.medication);
+      return;
+    }
+    ctx._state = nextState;
+    if (ctx._onStateChange) ctx._onStateChange(ctx);
+  };
+
   return (
     <div style={{
       background: "#fff",
@@ -32,15 +59,8 @@ export default function MedicationCard({ ctx, onUpdate }) {
       border: "1px solid #e2e8f0",
       overflow: "hidden",
       boxShadow: "0 1px 6px rgba(0,0,0,0.06)",
-      transition: "box-shadow 0.2s",
     }}>
-      <div style={{
-        background: c.accent,
-        padding: "10px 18px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-      }}>
+      <div style={{ background: c.accent, padding: "10px 18px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <StatusIcon size={15} color="#fff" strokeWidth={2} />
           <span style={{ fontSize: 12, fontWeight: 600, color: "#fff", letterSpacing: "0.04em", textTransform: "uppercase" }}>
@@ -54,7 +74,6 @@ export default function MedicationCard({ ctx, onUpdate }) {
       </div>
 
       <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
-
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
           <div>
             <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1e293b" }}>{ctx.medication}</p>
@@ -72,15 +91,9 @@ export default function MedicationCard({ ctx, onUpdate }) {
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <button
-            onClick={() => { ctx.request(); handleUpdate(); }}
-            style={{
-              display: "flex", alignItems: "center", gap: 6,
-              background: c.accent, color: "#fff",
-              border: "none", borderRadius: 8, padding: "8px 16px",
-              fontSize: 12, fontWeight: 600, cursor: "pointer",
-              transition: "opacity 0.15s",
-            }}
-            onMouseEnter={e => e.currentTarget.style.opacity = "0.88"}
+            onClick={handleAdvance}
+            style={{ display: "flex", alignItems: "center", gap: 6, background: c.accent, color: "#fff", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+            onMouseEnter={e => e.currentTarget.style.opacity = "0.85"}
             onMouseLeave={e => e.currentTarget.style.opacity = "1"}
           >
             <Zap size={13} />
@@ -91,17 +104,18 @@ export default function MedicationCard({ ctx, onUpdate }) {
           {state.nextStates.map((s) => (
             <button
               key={s}
-              onClick={() => { ctx.transitionTo(STATE_CLASS_MAP[s]); handleUpdate(); }}
+              onClick={() => handleTransition(STATE_CLASS_MAP[s])}
               style={{
-                background: "#f1f5f9", color: "#475569",
-                border: "1px solid #e2e8f0", borderRadius: 8, padding: "7px 12px",
+                background: s === "Completado" ? "#6366f1" : "#f1f5f9",
+                color: s === "Completado" ? "#fff" : "#475569",
+                border: s === "Completado" ? "none" : "1px solid #e2e8f0",
+                borderRadius: 8, padding: "7px 12px",
                 fontSize: 11, fontWeight: 600, cursor: "pointer",
-                transition: "background 0.15s",
               }}
-              onMouseEnter={e => e.currentTarget.style.background = "#e2e8f0"}
-              onMouseLeave={e => e.currentTarget.style.background = "#f1f5f9"}
+              onMouseEnter={e => e.currentTarget.style.opacity = "0.85"}
+              onMouseLeave={e => e.currentTarget.style.opacity = "1"}
             >
-              → {s}
+              {s === "Completado" ? "Completar tratamiento" : `Ir a ${s}`}
             </button>
           ))}
         </div>

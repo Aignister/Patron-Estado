@@ -17,7 +17,7 @@ export class MedicationContext {
     if (this._onStateChange) this._onStateChange(this);
   }
   transitionTo(StateCls) {
-    this.log(`[${this.medication}] Transición manual → ${new StateCls().name}`);
+    this.log(` [${this.medication}] Transición manual → ${new StateCls().name}`);
     this._state = new StateCls();
     if (this._onStateChange) this._onStateChange(this);
   }

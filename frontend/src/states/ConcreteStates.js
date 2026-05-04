@@ -6,12 +6,12 @@ export class PendingState extends MedicationState {
       "Pendiente",
       { accent: "#f59e0b" },
       "Clock",
-      "Medicamento programado, para ser administrado",
+      "El medicamento esta para ser administrado",
       ["Administrado", "Omitido"]
     );
   }
   handle(context) {
-    context.log(`[${context.medication}] Pendiente → listo para ser administrado`);
+    context.log(`[${context.medication}] Pendiente — Listo para ser administrado`);
     return new ActiveState();
   }
 }
@@ -27,7 +27,7 @@ export class ActiveState extends MedicationState {
     );
   }
   handle(context) {
-    context.log(`[${context.medication}] Administrado → verificando efectividad`);
+    context.log(`[${context.medication}] Administrado — Verificacion de efectividad`);
     return new VerifiedState();
   }
 }
@@ -39,12 +39,29 @@ export class VerifiedState extends MedicationState {
       { accent: "#3b82f6" },
       "Activity",
       "Efectividad confirmada",
-      ["Pendiente", "Completado"]
+      ["Completado", "Pendiente"]
     );
   }
   handle(context) {
-    context.log(`[${context.medication}] Verificado → ciclo completado`);
+    context.log(`[${context.medication}] Verificado — ciclo completo`);
     return new PendingState();
+  }
+}
+
+export class CompletedState extends MedicationState {
+  constructor() {
+    super(
+      "Completado",
+      { accent: "#6366f1" },
+      "CheckCircle2",
+      "Tratamiento completado exitosamente.",
+      []
+    );
+  }
+  handle(context) {
+    context.log(`[${context.medication}] Tratamiento completado`);
+    if (context._onComplete) context._onComplete(context);
+    return this;
   }
 }
 
@@ -54,12 +71,12 @@ export class AdverseState extends MedicationState {
       "Reaccion Adversa",
       { accent: "#ef4444" },
       "AlertTriangle",
-      "Reaccion Adversa detectada",
+      "Reaccion adversa detectada",
       ["Suspendido", "Pendiente"]
     );
   }
   handle(context) {
-    context.log(`[${context.medication}] Reaccion Adversa → suspendiendo tratamiento`);
+    context.log(`[${context.medication}] Reaccion adversa — Suspension del tratamiento`);
     return new SuspendedState();
   }
 }
@@ -70,12 +87,12 @@ export class SuspendedState extends MedicationState {
       "Suspendido",
       { accent: "#94a3b8" },
       "XCircle",
-      "Tratamiento suspendido",
+      "Tratamiento suspendido.",
       ["Pendiente"]
     );
   }
   handle(context) {
-    context.log(`[${context.medication}] Suspendido → reevaluacion medica`);
+    context.log(`[${context.medication}] Suspendido — Reinicio de tratamiento`);
     return new PendingState();
   }
 }
@@ -86,12 +103,12 @@ export class SkippedState extends MedicationState {
       "Omitido",
       { accent: "#8b5cf6" },
       "RefreshCw",
-      "Dosis omitida. Sistema reprogramando",
+      "Dosis omitida",
       ["Pendiente"]
     );
   }
   handle(context) {
-    context.log(`[${context.medication}] Omitido → reprogramando dosis`);
+    context.log(`[${context.medication}] Omitido — Reprogramando dosis`);
     return new PendingState();
   }
 }
